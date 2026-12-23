@@ -1,0 +1,123 @@
+# 训练沿用原配置。可用 --output 指定新的训练目录，分阶段训练可用 --pretrain 指定起始权重。
+name: 20261008_mcas-dpm_fastmri_multicoil_pd_espirit_single_hr256_80k_resume_150k
+use_tb_logger: true
+model: recondpm
+distortion: sr
+gpu_ids:
+- 0
+sde:
+  max_sigma: 0.05
+  T: 140
+  schedule: cosine
+  eps: 0.005
+# 原划分按文件名校验。使用自有切片可通过 --train-root 和 --val-root 覆盖对应目录。
+datasets:
+  train:
+    name: FastMRI_PD_Train
+    mode: mridata
+    dataroot: /path/to/fastMRI/knee/train
+    use_shuffle: true
+    use_flip: true
+    n_workers: 4
+    batch_size: 1
+    full_size: 256
+    low_size: 32
+    files_sha256: 0fce49344dc238c5e3918495a01d4bda50a0b38ccb71051cb15e3ceffc5b10ab
+  val:
+    name: FastMRI_PD_Independent_Val
+    mode: mridata
+    dataroot: /path/to/fastMRI/knee/val
+    full_size: 256
+    low_size: 40
+    files_sha256: f807bd421655406be079aad298bf8ed94c90c1b6c6839e09f4f5bea8e5a32e2f
+net:
+  net_model: MCAS
+  mcas:
+    in_channels: 2
+    out_channels: 2
+    model_channels: 112
+    num_res_blocks: 1
+    channel_mult:
+    - 1
+    - 2
+    - 4
+    - 8
+    attention_resolutions: 32,16,8
+    num_heads: 4
+    num_head_channels: 64
+    window_size: 8
+    dropout: 0.0
+    use_fp16: false
+    use_scale_shift_norm: true
+    conv_resample: true
+    resblock_updown: false
+    num_heads_upsample: -1
+    use_checkpoint: true
+    ffn_mult: 2
+    se_ratio: 16
+    use_fatb: true
+    use_resolution_condition: true
+    use_window_attention: true
+    window_attention_downsample_factors:
+    - 8
+    legacy_window_double_residual: true
+    register_legacy_fusion_parameters: true
+    image_size: 256
+path:
+  experiments_root: /path/to/experiments/knee_256_stage2
+  pretrain_model: <KNEE_256_STAGE2_CHECKPOINT>
+  strict_load: true
+  resume_state: null
+test:
+  is_plus: true
+  size: 40
+train:
+  optimizer: AdamW
+  lr_G: 5.0e-05
+  lr_scheme: MultiStepLR
+  beta1: 0.9
+  beta2: 0.99
+  niter: 150000
+  start_iter: 80000
+  initial_best_psnr: 28.841143
+  initial_best_psnr_iter: 80000
+  warmup_iter: -1
+  lr_steps:
+  - 32500
+  - 55000
+  lr_gamma: 0.5
+  eta_min: 1.0e-07
+  weight_decay_G: 0
+  use_fp16: false
+  loss_type: l2
+  is_weighted: false
+  weight: 1.0
+  op_loss: sec
+  use_soft_dc: false
+  full_gt_prob: 0.0
+  scale:
+    t_min: 12
+    t_max: 112
+  use_ema: true
+  ema_decay: 0.999
+  use_freq_weighted: true
+  freq_weighted:
+    w_hh: 3.0
+    w_lh: 1.5
+    w_hl: 1.5
+    freq_ratio: 0.2
+  manual_seed: 0
+  val_freq: 5000.0
+  need_vel: true
+  time_small: 140
+  dpm_steps: 12
+sampling:
+  use_hard_dc: true
+  use_tv: true
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 5000.0
+  save_training_state_freq: 5000
+pc:
+  pc_step: 4
+  pc_snr: 0.01

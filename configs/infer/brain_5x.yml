@@ -1,0 +1,71 @@
+# 推理只需填写下方的模型路径和结果目录，也可使用 --weight 和 --output。
+path:
+  pretrain_model: <CHECKPOINT_PATH>
+  strict_load: false
+  resume_state: null
+  output_dir: <OUTPUT_DIR>
+name: 20261011_mcas_brain_64to320_5x_fulltest
+use_tb_logger: false
+model: recondpm
+distortion: sr
+gpu_ids:
+- 0
+sde:
+  max_sigma: 0.05
+  T: 140
+  schedule: cosine
+  eps: 0.005
+# 原划分按文件名校验。使用自有切片可通过 --data-root 覆盖对应目录。
+datasets:
+  val:
+    name: Brain_Test
+    mode: mridata
+    dataroot: /path/to/fastMRI/brain/test
+    full_size: 320
+    low_size: 64
+    files_sha256: 551f5319194f60c9b2170e6b0cc493e75d9ae39e4f7798965a07a948faac3e9b
+net:
+  net_model: MCAS
+  mcas:
+    in_channels: 2
+    out_channels: 2
+    model_channels: 112
+    num_res_blocks: 1
+    channel_mult:
+    - 1
+    - 2
+    - 4
+    - 8
+    attention_resolutions: 32,16,8
+    num_heads: 4
+    num_head_channels: 64
+    window_size: 8
+    dropout: 0.0
+    use_fp16: false
+    use_scale_shift_norm: true
+    conv_resample: true
+    resblock_updown: false
+    num_heads_upsample: -1
+    use_checkpoint: false
+    ffn_mult: 2
+    se_ratio: 16
+    use_fatb: true
+    use_resolution_condition: true
+    use_window_attention: true
+    window_attention_downsample_factors:
+    - 8
+    legacy_window_double_residual: true
+    register_legacy_fusion_parameters: true
+    image_size: 320
+test:
+  is_plus: true
+  size: 64
+sampling:
+  dpm_steps: 12
+  use_hard_dc: true
+  use_tv: true
+train:
+  manual_seed: 0
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 10000

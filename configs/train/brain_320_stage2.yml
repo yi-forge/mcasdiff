@@ -1,0 +1,118 @@
+# 训练沿用原配置。可用 --output 指定新的训练目录，分阶段训练可用 --pretrain 指定起始权重。
+# 读取首阶段 100000 步权重后重新计数，继续训练 50000 步。
+name: mcas-dpm-brain-hr320-150k
+use_tb_logger: true
+model: recondpm
+distortion: sr
+gpu_ids:
+- 0
+sde:
+  max_sigma: 0.05
+  T: 140
+  schedule: cosine
+  eps: 0.005
+# 原划分按文件名校验。使用自有切片可通过 --train-root 和 --val-root 覆盖对应目录。
+datasets:
+  train:
+    name: Brain_Train
+    mode: mridata
+    dataroot: /path/to/fastMRI/brain/train
+    use_shuffle: true
+    n_workers: 4
+    batch_size: 1
+    full_size: 320
+    low_size: 40
+    files_sha256: a064a33bef1bc25078dc8ff0508c216e60a424afa978ade210d523e080c9199b
+  val:
+    name: Brain_Val
+    mode: mridata
+    dataroot: /path/to/fastMRI/brain/val
+    full_size: 320
+    files_sha256: c8db63c576d90e2e76edf02937d37d74fc5f1776ea561ee931536e9244bb7468
+net:
+  net_model: MCAS
+  mcas:
+    in_channels: 2
+    out_channels: 2
+    model_channels: 112
+    num_res_blocks: 1
+    channel_mult:
+    - 1
+    - 2
+    - 4
+    - 8
+    attention_resolutions: 32,16,8
+    num_heads: 4
+    num_head_channels: 64
+    window_size: 8
+    dropout: 0.0
+    use_fp16: false
+    use_scale_shift_norm: true
+    conv_resample: true
+    resblock_updown: false
+    num_heads_upsample: -1
+    use_checkpoint: true
+    ffn_mult: 2
+    se_ratio: 16
+    use_fatb: true
+    use_resolution_condition: true
+    use_window_attention: true
+    window_attention_downsample_factors:
+    - 8
+    legacy_window_double_residual: true
+    register_legacy_fusion_parameters: true
+    image_size: 320
+path:
+  pretrain_model: <BRAIN_320_STAGE2_CHECKPOINT>
+  strict_load: false
+  resume_state: null
+test:
+  is_plus: true
+  size: 40
+train:
+  optimizer: AdamW
+  lr_G: 0.0001
+  lr_scheme: MultiStepLR
+  beta1: 0.9
+  beta2: 0.99
+  niter: 50000
+  warmup_iter: -1
+  lr_steps:
+  - 25000
+  - 37500
+  - 45000
+  lr_gamma: 0.5
+  eta_min: 1.0e-07
+  weight_decay_G: 0
+  use_fp16: false
+  loss_type: l2
+  is_weighted: false
+  weight: 1.0
+  op_loss: sec
+  use_soft_dc: false
+  full_gt_prob: 0.0
+  scale:
+    t_min: 15
+    t_max: 140
+  use_ema: true
+  ema_decay: 0.999
+  use_freq_weighted: true
+  freq_weighted:
+    w_hh: 3.0
+    w_lh: 1.5
+    w_hl: 1.5
+    freq_ratio: 0.2
+  manual_seed: 0
+  val_freq: 10000.0
+  need_vel: true
+  time_small: 140
+  dpm_steps: 12
+sampling:
+  use_hard_dc: true
+  use_tv: true
+logger:
+  print_freq: 100
+  save_checkpoint_freq: 10000.0
+pc:
+  pc_step: 4
+  pc_snr: 0.01
